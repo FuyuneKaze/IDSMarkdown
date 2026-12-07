@@ -223,8 +223,6 @@ export default function KageEditorPanel({
             ...(seams.length === 1 ? { stretch: seams[0] } : {}),
             ...(seams.length > 1 ? { seams } : {}),
           };
-          // 拖动中由编辑器本地预览 (不改数据), 松手才整块重算
-          if (msg.phase === "move") break;
           const data = engine.kageDataFromIdsHier?.(
             initialName, splitOverrides.current, cavityOverrides.current);
           if (data) {
