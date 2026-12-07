@@ -237,7 +237,7 @@ TS 侧（`web/src/editor/kageEngine.ts`）本来就没有接入这些实验，�
 `D:\kage-editor-master` 已 `git init`，每次改动单独提交；构建用
 `powershell -File web/analysis/sync_kage_editor.ps1`（会自动注入 `kage-theme-restore.css` 的 link —— 直接拷 build/index.html 会丢主题）。
 
-### 7.5 编辑器源码版本管理
+### 7.5 编辑器源码版本管理（已纳入本仓库）
 
 一行 99 只能带一对 S/D，所以"同一轴两面同时动"要用**嵌套合成**：
 
@@ -270,3 +270,19 @@ G2 = 99(D2):rect:G1:0:S2        ← 根节点引用 G1
   - 落点 = 新墙面位置（`dest < 100 ? dest − 100 : dest + 100`）
   - 一个 D-S 对同时含一条竖缝和一条横缝 ⇒ 边拖动（单轴）和角拖动（双轴）都能表达；
   - 同一轴两面同时移动需要两个缝 ⇒ 目前取位移更大的一面（后续用嵌套合成支持）。
+
+**源码位置**：`editor-src/`（kage-editor 副本，GPL-3.0-only，含本地改动说明）。
+
+- 之前源码只在 `D:\kage-editor-master`（本地 git、无 remote），GitHub 上只能看到构建产物，
+  所以"线上看不到功能更新"；
+- 现在副本纳入本仓库并随 `public/main` 推送，改动集中在
+  `args.ts` / `SplitHandles.tsx` / `CavityHandles.tsx` / `GlyphArea.tsx` / `Glyph.tsx` /
+  `actions|reducers/editor.ts` / `index.tsx` / `index.html`；
+- 构建 + 同步：`cd editor-src && npm install && npm run build`，然后
+  `powershell -File web/analysis/sync_kage_editor.ps1 -SkipBuild`（会自动补主题 CSS link、清旧 hash）。
+
+**部署链路**：`.github/workflows/deploy.yml` 在 push 到 `main` 时用 `GHPAGES=1 npm run build`
+构建 `web/dist` 并 `deploy-pages`。`gh-pages` 分支是早期的遗留产物分支，已不参与自动部署。
+
+**拖动实时性**：split 与腔的拖动都改为"每次 move 回传宿主重算"（33ms 节流），
+拖动中的几何与松手后完全一致；不再用 `<g> transform` 做轮廓缩放预览。
