@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright 2020, 2021, 2025  kurgm and graphemecluster */
+
+.strokeCenterLine {
+  fill: none;
+  stroke: var(--color-centerline);
+  stroke-width: 1px;
+  pointer-events: none;
+}
+
+.strokeCenterLine {
+  fill:none;
+  stroke:var(--color-centerline);
+  stroke-width:1px;
+  pointer-events:none;
+}
+
+.strokeCenterLine {
+  fill:none;
+  stroke:var(--color-centerline);
+  stroke-width:1px;
+  pointer-events:none;
+}

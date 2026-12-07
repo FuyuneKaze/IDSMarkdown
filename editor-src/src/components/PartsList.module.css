@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright 2020, 2023, 2025  kurgm */
+
+.partsList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill , 60px);
+}
+
+.partsList img {
+  border: 5px solid var(--color-accent-red);
+  margin: 0;
+  cursor: pointer;
+  filter: invert(100%);
+}
+
+.partsList img:hover {
+  border: 5px solid var(--color-accent-red);
+  margin: 0;
+}
+
+.partsList {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,60px);
+}
+
+.partsList {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,60px);
+}
+
+.partsList img {
+  border:1px solid var(--color-border-mid);
+  margin:4px;
+  cursor:pointer;
+  filter:invert(100%);
+}
+
+.partsList img:hover {
+  border:5px solid var(--color-accent-red);
+  margin:0;
+}

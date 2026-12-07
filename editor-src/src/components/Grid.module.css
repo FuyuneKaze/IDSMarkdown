@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright 2020, 2025  kurgm */
+
+.gridLines {
+  pointer-events: none;
+}
+.gridLines path {
+  fill: none;
+  stroke: var(--color-grid);
+  stroke-width: 1px;
+}
+
+.gridLines {
+  pointer-events:none;
+}
+
+.gridLines {
+  pointer-events:none;
+}
+
+.gridLines path {
+  fill:none;
+  stroke:var(--color-grid);
+  stroke-width:1px;
+}

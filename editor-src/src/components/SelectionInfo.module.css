@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright 2020, 2025  kurgm */
+
+.selectControl {
+  display: flex;
+  flex-flow: column;
+}
+
+.selectedInfo {
+  flex: 1;
+  color: var(--color-fg);
+}
+
+.alert {
+  color: var(--color-fg);
+}
+
+.selectionControl {
+  display: flex;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+}
+
+.buttonGroup {
+  display: flex;
+  flex-flow: column;
+}
+
+.buttonGroup button {
+  width: 5em;
+}
+
+.selectPrevnextButton {
+  height: 2.5em;
+}
+
+.selectionNum {
+  margin: 0 1em;
+  width: 5em;
+  text-align: center;
+  align-self: center;
+  color: var(--color-fg);
+}
+
+.selectedInfo {
+  flex:1;
+  color:var(--color-fg);
+}
+
+.alert {
+  color:var(--color-alert);
+}
+
+.selectionControl {
+  display:grid;
+  grid-template-columns:auto auto auto;
+  justify-content:center;
+  align-items:center;
+  gap:2px;
+}
+
+.buttonGroup {
+  display:flex;
+  flex-flow:column;
+}
+
+.buttonGroup button {
+  width:100%;
+}
+
+.selectPrevnextButton {
+  height:2.5em;
+}
+
+.selectionNum {
+  margin:0 1em;
+  width:5em;
+  text-align:center;
+  align-self:center;
+  color:var(--color-fg);
+}

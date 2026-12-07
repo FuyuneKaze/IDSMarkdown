@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright 2020, 2021, 2025  kurgm and graphemecluster */
+
+.controlpointRect {
+  color: var(--color-accent-green);
+  fill: var(--color-accent-green);
+  stroke: var(--color-accent-yellow);
+  stroke-width: 1px;
+}
+
+.controlpointRect.online {
+  fill: var(--color-accent-green);
+  stroke: var(--color-accent-yellow);
+}
+
+.controlpointRect.match {
+  fill: var(--color-accent-green);
+  stroke: var(--color-accent-yellow);
+}
+
+.controlpointRect.move {
+  cursor: nesw-resize;
+}
+.controlpointRect.nsResize {
+  cursor: nesw-resize;
+}
+.controlpointRect.ewResize {
+  cursor: nesw-resize;
+}
+.controlpointRect.nwseResize {
+  cursor: nesw-resize;
+}
+.controlpointRect.neswResize {
+  cursor: nesw-resize;
+}
+
+.controlpointRect {
+  fill:var(--color-accent-green);
+  stroke:var(--color-accent-yellow);
+  stroke-width:1px;
+}
+
+.controlpointRect {
+  fill:var(--color-accent-auxiline);
+  stroke:var(--color-accent-auxiline);
+  stroke-width:1px;
+}
+
+.controlpointRect.online {
+  fill:var(--color-accent-green);
+  stroke:var(--color-accent-green);
+}
+
+.controlpointRect.match {
+  fill:var(--color-accent-green);
+  stroke:var(--color-accent-yellow);
+}
+
+.controlpointRect.move {
+  cursor:move;
+  color: var(--color-accent-green);
+}
+
+.controlpointRect.nsResize {
+  cursor:ns-resize;
+}
+
+.controlpointRect.ewResize {
+  cursor:ew-resize;
+}
+
+.controlpointRect.nwseResize {
+  cursor:nwse-resize;
+}
+
+.controlpointRect.neswResize {
+  cursor:nesw-resize;
+}

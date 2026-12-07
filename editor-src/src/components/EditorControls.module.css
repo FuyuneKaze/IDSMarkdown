@@ -1,0 +1,136 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright 2020, 2021, 2025  kurgm and graphemecluster */
+
+.editorControls {
+  display: flex;
+  padding: 10px;
+}
+
+.selectControl {
+  flex: 1;
+}
+
+.controlButtons {/*下面的按钮*/
+  margin: 0 1em;/*边距*/
+  display: flex;
+  grid-template-columns: repeat(2,5em);
+  gap: 3px;
+}
+.preview {/*编辑完成预览*/
+  display: flex;
+  flex-flow: column;
+  justify-content: space-evenly;
+  width: 7em;
+}
+
+.nameEdit {/*名称编辑框*/
+  display: flex;
+  padding-bottom: 10px;
+  color: var(--color-fg);
+}
+.nameEdit input{
+  flex: 1;
+  max-width: 4.8em;
+  color: var(--color-fg);
+}
+
+.previewThumbnail {
+  align-self: center;
+  border: 1px solid var(--color-border-mid);
+}
+
+.preview button {
+  font-weight: 700;
+}
+
+/* IDS 算符下拉 (命名框右侧) */
+.idsTrigger {
+  flex: 0 0 auto;
+  width: 1.7em;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-fg) 12%, var(--color-bg));
+  color: var(--color-fg);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+.idsMenu {
+  position: fixed;
+  z-index: 200;
+  width: max-content;
+  max-width: calc(100vw - 12px);
+  padding: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-mid);
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+.idsGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 40px);
+  gap: 4px;
+}
+/* 面板打开时不要遮住"插入"按钮所在的整行布局 */
+
+.idsCell {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-fg) 12%, var(--color-bg));
+  color: var(--color-fg);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.idsCell:hover, .idsCell:active { background: var(--color-accent, rgb(128, 0, 21)); color: var(--color-fg); }
+
+.selectControl {
+  display:flex;
+  flex-flow:column;
+}
+
+.selectControl {
+  flex:1;
+}
+
+.controlButtons {
+  margin:0 1em;
+  display:grid;
+  grid-template-columns:repeat(2,5em);
+  gap:3px;
+}
+
+.preview {
+  display:flex;
+  flex-flow:column;
+  justify-content:space-evenly;
+  width:7em;
+}
+
+.nameEdit {
+  display:flex;
+  padding-bottom:10px;
+  color:var(--color-fg);
+}
+
+.nameEdit input {
+  flex:1;
+  max-width:4.8em;
+  color:var(--color-fg);
+}
+
+.previewThumbnail {
+  align-self:center;
+  border:1px solid var(--color-border-mid);
+}
+
+.preview button {
+  font-weight:700;
+}

@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright 2020, 2025  kurgm */
+
+.glyphBoundary {
+  fill: none;
+  stroke: var(--color-guide-weak);
+  stroke-width: 1;
+}
+
+.glyphGuide {
+  fill: none;
+  stroke: var(--color-guide-weak);
+  stroke-width: 1;
+}
+
+.glyphArea svg.freehand * {
+  pointer-events: none;
+}
+
+.glyphArea svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 触摸拖拽时不要让浏览器滚动/缩放 (PointerEvent 已同时支持鼠标与触摸) */
+.glyphArea {
+  touch-action: none;
+}
+
+.glyphBoundary {
+  fill:none;
+  stroke:var(--color-guide-weak);
+  stroke-width:1;
+}
+
+.glyphBoundary {
+  fill:none;
+  stroke:var(--color-guide-strong);
+  stroke-width:2;
+}
+
+.glyphGuide {
+  fill:none;
+  stroke:var(--color-guide-weak);
+  stroke-width:1;
+}

@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright 2020, 2025  kurgm */
+
+.areaSelectRect {
+  fill: none;
+  stroke: var(--color-accent-orange);
+  stroke-width: 1px;
+  pointer-events: none;
+}
+
+.areaSelectRect {
+  fill:none;
+  stroke:var(--color-accent-auxiline);
+  stroke-width:1px;
+  pointer-events:none;
+}
+
+.areaSelectRect {
+  fill:none;
+  stroke:var(--color-accent-auxiline);
+  stroke-width:1px;
+  pointer-events:none;
+}
