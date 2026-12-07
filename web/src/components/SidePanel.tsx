@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PanelMode } from "../App";
 import type { RubyTarget, AnnotationTarget } from "./Editor";
 import KageEditorPanel from "./KageEditorPanel";
@@ -38,6 +38,8 @@ function SidePanel({
   rubyTarget, annotationTarget, onInsertRuby, onUpdateRuby, onInsertAnnotation, onUpdateAnnotation, onInsertSymbol,
 }: SidePanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  /** kage 编辑器: 是否显示算符分界线 */
+  const [showSplits, setShowSplits] = useState(true);
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -89,6 +91,15 @@ function SidePanel({
     <div className="side-panel" ref={panelRef}>
       <div className="panel-header">
         <span>{PANEL_TITLES[mode || ""] || "面板"}</span>
+        {mode === "kage" && (
+          <button
+            className={`panel-splits-toggle${showSplits ? " on" : ""}`}
+            title={showSplits ? "隐藏分界线" : "显示分界线"}
+            onClick={() => setShowSplits((v) => !v)}
+          >
+            ⌗ 分界
+          </button>
+        )}
         <button className="panel-close" onClick={onClose}>×</button>
       </div>
       <div className={`panel-body${mode === "kage" ? " kage-panel" : mode === "ruby" || mode === "annotation" || mode === "symbols" ? " form-panel" : ""}`}>
@@ -98,6 +109,7 @@ function SidePanel({
             onGlyphSubmit={({ kageData, name }) => onInsertKageGlyph(kageData, name)}
             initialName={kageInitialName}
             initialData={kageInitialData}
+      showSplits={showSplits}
           />
         ) : mode === "ruby" ? (
           <RubyEditorPanel

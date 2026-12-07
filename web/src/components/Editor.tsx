@@ -698,8 +698,12 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
             if (node.type.name === "idsGlyph") {
               const ids = node.attrs.idsSource || "";
               glyphName = ids;
-              // 优先使用已编辑的 KAGE 数据, 否则从 IDS 重新生成
-              kageData = glyphFontManager.getKageByIdsSource(ids)
+              // 送进 kage-editor 时优先用"保留引用"的版本: 每个部件是整体
+              // (glyphFontManager 里的缓存是渲染用的展开笔画, 不能用于编辑)
+              let hier: string | null = null;
+              if (ids && engine?.ready) hier = engine.kageDataFromIdsHier(ids);
+              kageData = hier
+                || glyphFontManager.getKageByIdsSource(ids)
                 || (ids && engine?.ready ? engine.kageDataFromIds(ids) || "" : "");
               break;
             }
@@ -710,8 +714,11 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
                 const ids = idsMark.attrs.idsSource || "";
                 const pua = idsMark.attrs.pua as number;
                 glyphName = ids;
-                // 优先使用已编辑的 KAGE 数据, 否则从 IDS 重新生成
-                kageData = (pua > 0 ? glyphFontManager.getKageData(pua) : null)
+                // 同样: 编辑时优先保留引用 (部件为整体), 其次才是展开笔画
+                let hier2: string | null = null;
+                if (ids && engine?.ready) hier2 = engine.kageDataFromIdsHier(ids);
+                kageData = hier2
+                  || (pua > 0 ? glyphFontManager.getKageData(pua) : null)
                   || (ids && engine?.ready ? engine.kageDataFromIds(ids) || "" : "");
                 break;
               }
@@ -736,6 +743,13 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
 
           // 未命中字形: 放行浏览器原生右键菜单 (复制/粘贴等), 双行注释入口在工具栏"注"按钮
           if (!glyphName) return false;
+
+          // 诊断: 送进 kage-editor 的数据里有多少条 99 引用 (部件为整体 = 2/3 条)
+          {
+            const nSeg = (kageData || "").split("$").length;
+            const nRef = (kageData || "").split("$").filter((x) => x.startsWith("99:")).length;
+            console.log(`[sendToKage] ${glyphName}: 段 ${nSeg}, 99 引用 ${nRef}`);
+          }
 
           event.preventDefault();
 

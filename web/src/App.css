@@ -663,7 +663,7 @@
   color: var(--text-primary);
   font-size: 14px;
   /* IDSGlyphFont 在前: 粘贴 PUA 合成字到基字输入框时可见 (Arial 无 PUA 字形) */
-  font-family: "IDS Symbols", IDSGlyphFont, 'Noto Serif SC', 'Noto Serif JP', 'Malgun Gothic', 'Times New Roman', '宋体', sans-serif;
+  font-family: "IDS Symbols", IDSGlyphFont, 'Noto Serif SC', 'Noto Serif JP', 'Malgun Gothic', 'Times New Roman', '宋体', sans-serif, 'Noto Serif Tangut';
   outline: none;
 }
 .form-input:focus {
@@ -786,7 +786,7 @@
 .ids-menu-btn {
   font-family: "IDS Symbols", "Noto Sans Symbols 2", "Noto Sans Symbols",
                "Segoe UI Symbol", "Noto Sans CJK SC", "Source Han Sans SC",
-               "Noto Sans Mono CJK SC", sans-serif;
+               "Noto Sans Mono CJK SC", sans-serif, 'Noto Serif Tangut';
   font-feature-settings: normal;
 }
 
@@ -938,10 +938,10 @@
 
 /* 符号显示字体栈: IPA Sans 优先, 其余是各平台/语言学字体兜底 (按字符逐个回退) */
 :root {
-  --font-symbol: "IPA Sans", "IPA Serif", "Gentium Plus", "Charis SIL",
+  --font-symbol: "IPA Sans", "IPA Serif", "Noto Sans SC", 'Noto Serif Tangut', "Gentium Plus", "Charis SIL",
                  "Noto Sans Symbols 2", "Noto Sans Symbols",
                  "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans",
-                 "Noto Sans", "Noto Sans SC", sans-serif;
+                 "Noto Sans", sans-serif;
 }
 
 /* ===== IPA Serif (用户自制: 以 Gentium Plus 为底的衬线版, 同 IPASans 的扩展特性) =====
@@ -955,3 +955,28 @@
   font-display: swap;
 }
 
+
+/* 本地改动 (dsh 项目): kage 编辑器面板 — 分界线显示开关 */
+.panel-header .panel-splits-toggle {
+  margin-left: auto;
+  margin-right: 8px;
+  background: transparent;
+  border: 1px solid var(--border, #3a3a44);
+  color: var(--text-secondary, #9a9aa6);
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.panel-header .panel-splits-toggle:hover {
+  border-color: var(--accent, #facc15);
+  color: var(--accent, #facc15);
+}
+
+.panel-header .panel-splits-toggle.on {
+  border-color: var(--accent, #facc15);
+  color: #1d1d1d;
+  background: var(--accent, #facc15);
+}

@@ -38,10 +38,33 @@ interface ChildInfo {
   rot: number;
   /** 镜像: 1 = 发 0:98 命令 (左右镜像) */
   flip: number;
+  /** 部件引用的接缝拉伸: 接缝点 (S′) 与落点 (D′), 未编码 (见 emit 处) */
+  seam?: { x: number; y: number };
+  dest?: { x: number; y: number };
+}
+
+export interface SplitRec {
+  index: number;
+  opCp: number;
+  /** 分界线方向: x = 竖线 (⿰/⿲), y = 横线 (⿱/⿳) */
+  axis: "x" | "y";
+  /** ⿲/⿳ 的第几刀 (0/1); 二元算符为 -1 */
+  part: number;
+  /** 分界线在根坐标系里的位置 (0..200) */
+  coord: number;
+  /** 该刀的允许范围 (拖动时 clamp) */
+  lo: number;
+  hi: number;
+  rect: { x1: number; y1: number; x2: number; y2: number };
+  /** 二元算符: 前件外沿 / 后件内沿 (编辑器本地预览重算矩形用) */
+  b1Edge?: number;
+  b2Edge?: number;
 }
 
 interface CompositeResult {
   rootName: string;
+  /** 该子树里所有算符节点的分界记录 (坐标为本节点自身 0..200 空间) */
+  splits?: SplitRec[];
   data: string;
 }
 
@@ -95,7 +118,24 @@ function leafSuffix(opCp: number, position: number): string {
  * 提成纯函数是为了可验证: 用 Python 端 spy 到的 trans 矩形直接对照。
  * 包围算符仍走 surroundRects (尚未移植)。
  */
-export function layoutRects(opCp: number, boxes: BBox[]): Rect[] {
+const bboxWidth = (b: BBox | undefined): number => (b ? b.x2 - b.x1 : 0);
+const bboxHeight = (b: BBox | undefined): number => (b ? b.y2 - b.y1 : 0);
+
+export function layoutRects(
+  opCp: number,
+  boxes: BBox[],
+  splitOverride?: number | ReadonlyArray<number>,
+): Rect[] {
+  /**
+   * splitOverride: 可选覆盖, 单位是**局部坐标 0..200 的分界线位置**
+   *   ⿰/⿱   → 单个数字 (clamp 到 5..195)
+   *   ⿲/⿳   → [split1, split2] (分别 clamp 到 2..90 / 110..198)
+   * 供编辑器拖动分界线时"只改 split、其余几何沿用原算法"。
+   */
+  const fixedSplit = typeof splitOverride === "number"
+    ? minmax(5, splitOverride, 195)
+    : undefined;
+  const triOverride = Array.isArray(splitOverride) ? splitOverride : undefined;
   const at = (i: number): BBox => boxes[i] ?? makeBBox();
   // 宽只由 x 决定, 高只由 y 决定 —— Python 端就是 b[2]-b[0] / b[3]-b[1],
   // 不做"整盒有效"判定: 空盒(200,200,0,0)差值为负, 经 minmax 自然落到 5。
@@ -120,7 +160,7 @@ export function layoutRects(opCp: number, boxes: BBox[]): Rect[] {
     const b2 = at(1);
     const w1 = wOf(b1);
     const w2 = wOf(b2);
-    const split = minmax(5, 3 + (197 * w1) / (w1 + w2), 195);
+    const split = fixedSplit ?? minmax(5, 3 + (197 * w1) / (w1 + w2), 195);
 
     const leftbound = (split * 200) / Math.max(b1.x2, 1);
     const rightbound = backEdge(split, b2.x1);
@@ -134,7 +174,7 @@ export function layoutRects(opCp: number, boxes: BBox[]): Rect[] {
     const b2 = at(1);
     const h1 = hOf(b1);
     const h2 = hOf(b2);
-    const split = minmax(5, 3 + (197 * h1) / (h1 + h2), 195);
+    const split = fixedSplit ?? minmax(5, 3 + (197 * h1) / (h1 + h2), 195);
 
     const bottombound = (split * 200) / Math.max(b1.y2, 1);
     const topbound = backEdge(split, b2.y1);
@@ -151,8 +191,12 @@ export function layoutRects(opCp: number, boxes: BBox[]): Rect[] {
     const w2 = wOf(b2);
     const w3 = wOf(b3);
     const sum = w1 + w2 + w3;
-    const s1 = minmax(2, 1 + (199 * w1) / sum, 90);
-    const s2 = minmax(110, 199 - (199 * w3) / sum, 198);
+    const s1 = triOverride && triOverride[0] !== undefined
+      ? minmax(2, triOverride[0], 90)
+      : minmax(2, 1 + (199 * w1) / sum, 90);
+    const s2 = triOverride && triOverride[1] !== undefined
+      ? minmax(110, triOverride[1], 198)
+      : minmax(110, 199 - (199 * w3) / sum, 198);
 
     const leftbound = (s1 * 200) / Math.max(b1.x2, 1);
     const rightbound = backEdge(s2, b3.x1);
@@ -173,8 +217,12 @@ export function layoutRects(opCp: number, boxes: BBox[]): Rect[] {
     const h2 = hOf(b2);
     const h3 = hOf(b3);
     const sum = h1 + h2 + h3;
-    const s1 = minmax(2, 1 + (199 * h1) / sum, 90);
-    const s2 = minmax(110, 199 - (199 * h3) / sum, 198);
+    const s1 = triOverride && triOverride[0] !== undefined
+      ? minmax(2, triOverride[0], 90)
+      : minmax(2, 1 + (199 * h1) / sum, 90);
+    const s2 = triOverride && triOverride[1] !== undefined
+      ? minmax(110, triOverride[1], 198)
+      : minmax(110, 199 - (199 * h3) / sum, 198);
 
     const topbound = (s1 * 200) / Math.max(b1.y2, 1);
     const bottombound = backEdge(s2, b3.y1);
@@ -250,6 +298,46 @@ export class KageEngine {
   private idsToSvg = new Map<string, string>();     // IDS → SVG 缓存
   private glyphCounter = 0;
   private _ready = false;
+  /**
+   * split 覆盖上下文 (编辑器拖动分界线用)
+   * index 按前序给每个算符节点编号; shares 是"前件份额"0..1 的覆盖表;
+   * rec 记录本次布局实际使用的份额, 供宿主画分界线。
+   */
+  /** 上一次 hier 合成的 IDS; 同一串重算时复用 bbox/字形缓存 (拖动 split 用) */
+  private _lastHierIds = "";
+
+  /**
+   * 包围腔覆盖上下文: 编辑器拖动"腔"时按节点 index 覆盖内部件矩形。
+   * rec 记录本次实际用的腔/基准盒, 供宿主画框。
+   */
+  /** 本次合成给容器件的 D-S 参数 (由包围分支算出) */
+  private _cavityStretch: {
+    seamX: number; seamY: number; destX: number; destY: number;
+  } | null = null;
+
+  private _cavityCtx: {
+    rects: Record<string, {
+      rect: { x1: number; y1: number; x2: number; y2: number };
+      /** 单条 D-S (接缝 = 原始腔角点, 落点 = 新角点) */
+      stretch?: { seamX: number; seamY: number; destX: number; destY: number };
+      /** 多条 D-S: 会按顺序嵌套成合成字形 (一行只能有一对 S/D) */
+      seams?: Array<{ seamX: number; seamY: number; destX: number; destY: number }>;
+    }>;
+    rec: Array<{
+      index: number; opCp: number;
+      target: { x1: number; y1: number; x2: number; y2: number };
+      cavity: { x1: number; y1: number; x2: number; y2: number } | null;
+      basis: { x1: number; y1: number; x2: number; y2: number } | null;
+    }>;
+  } | null = null;
+
+  private _splitCtx: {
+    index: number;
+    shares: Record<string, number>;
+    rec: Array<{ index: number; opCp: number; share: number;
+      rect: { x1: number; y1: number; x2: number; y2: number } }>;
+  } | null = null;
+
   /** 远程字形来源 (core_glyphs.json 缺失时按需走 GlyphWiki API) */
   private source: GlyphSource | null = null;
   /** 正在预取的 IDS 串 (去重, 避免渲染循环里反复排预取) */
@@ -849,6 +937,45 @@ export class KageEngine {
     return this.surroundRectsLegacy(opCp, outerName);
   }
 
+  /**
+   * 生成一条部品引用行 (严格按规范的栏位):
+   *   99 : Dx : Dy : x1 : y1 : x2 : y2 : name [ : 0 : Sx : Sy ]
+   * 解码规则: D′=D+(±100,+100) — D.x>100 取 −100 (此时必须有第 10/11 栏给 S);
+   *           否则取 +100, 且 S 强制 (0,0)。S′=S+(100,100)。
+   */
+  /** 把一条 D-S 包成"只有一条引用行"的临时字形, 返回其名字 (用于多缝嵌套) */
+  private wrapWithSeam(innerName: string, st: {
+    seamX: number; seamY: number; destX: number; destY: number;
+  }): string {
+    const nm = this.nextGlyphName();
+    const ci: ChildInfo = {
+      name: innerName, x1: 0, y1: 0, x2: 200, y2: 200, rot: 0, flip: 0,
+      seam: { x: st.seamX, y: st.seamY }, dest: { x: st.destX, y: st.destY },
+    };
+    const data = this.refLine(ci);
+    loadGlyph(nm, data);
+    this.glyphData.set(nm, data);
+    this.bboxCache.set(nm, this.strokicBboxOf(innerName));
+    return nm;
+  }
+
+  private refLine(c: ChildInfo): string {
+    const base = `${c.x1}:${c.y1}:${c.x2}:${c.y2}:${c.name}`;
+    if (!c.seam && !c.dest) return `99:0:0:${base}`;
+    const destX = c.dest ? c.dest.x : 100;
+    const destY = c.dest ? c.dest.y : 100;
+    const seamX = c.seam ? c.seam.x : 100;
+    const seamY = c.seam ? c.seam.y : 100;
+    const hasSeam = Math.abs(seamX - 100) > 1e-6 || Math.abs(seamY - 100) > 1e-6;
+    // 目标编码: 缝 = 中心时用 dest−100 (≤100, 引擎把缝归中心);
+    //           自定义缝时必须 dest+100 (>100, 引擎解成 dest−100), 并在第 10/11 栏给缝。
+    const encDy = destY - 100;
+    if (hasSeam) {
+      return `99:${destX + 100}:${encDy}:${base}:0:${seamX - 100}:${seamY - 100}`;
+    }
+    return `99:${destX - 100}:${encDy}:${base}`;
+  }
+
   /** 一个字形名 → 展开后的直绘笔画 (合成算法只需要直绘笔画) */
   private composeStrokes(name: string): string[] {
     const base = name.split("@")[0];
@@ -1053,10 +1180,12 @@ export class KageEngine {
         loadGlyph(result.rootName, leafData);
       }
 
+      result.splits = [];
       return result;
     }
 
     posRef.pos++; // 跳过操作符 (IDS 操作符全在 BMP, 单 JS char)
+    const splitNodeIndex = this._splitCtx ? this._splitCtx.index++ : -1;
 
     let arity = 2;
     const surround = isSurroundOp(opCp);
@@ -1067,10 +1196,12 @@ export class KageEngine {
 
     // 第一遍: 递归处理子节点
     const childNames: string[] = [];
+    const childResults: CompositeResult[] = [];
     for (let k = 0; k < arity; k++) {
       const child = this.buildComposite(ids, posRef, opCp, k);
       if (!child.rootName) return result;
       childNames.push(child.rootName);
+      childResults.push(child);
     }
 
     // 第二遍: 分配矩形
@@ -1088,10 +1219,69 @@ export class KageEngine {
       };
 
       if (surround) {
-        // 包围算符: 仍用旧算法 (尚未移植, 待你研究的空腔方案接入)
+        // 每个包围节点单独决定是否做 D-S (避免沿用上一个节点的参数)
+        this._cavityStretch = null;
+        // 包围算符: 空腔算法 (surroundPlan) + 编辑器可覆盖内部件矩形
         const rects = this.surroundRects(opCp, childNames[0], childNames[1]);
+        if (this._cavityCtx && splitNodeIndex >= 0) {
+          const forced = this._cavityCtx.rects[`${splitNodeIndex}`];
+          if (forced) rects[1] = forced.rect;
+          if (k === 0) {
+            const plan = this.planSurround(
+              String.fromCodePoint(opCp), childNames[0], childNames[1]);
+            // 外框跟随: 宿主按"原始腔角点 → 新角点"算好 D-S 参数。
+            // 必须把缝/落点夹在容器墨迹外框内 —— 否则两段映射会有一段变减函数
+            // (Python 端记录过 忽(心)/鼻(自) 的反向拉伸就是目标跑出子件盒导致)。
+            // 多条 D-S: 除最后一条外, 其余各自包成一个只含一条引用的临时字形
+            if (forced && forced.seams && forced.seams.length > 1) {
+              const list = forced.seams;
+              let base = childNames[0];
+              for (let i = 0; i < list.length - 1; i++) {
+                base = this.wrapWithSeam(base, list[i]);
+              }
+              childNames[0] = base;
+              ci.name = base;   // ci 在进入分支前已按旧名字建好, 这里同步
+              this._cavityStretch = list[list.length - 1];
+            } else if (forced && forced.seams && forced.seams.length === 1) {
+              this._cavityStretch = forced.seams[0];
+            }
+            if (forced && forced.stretch) {
+              const st = forced.stretch;
+              const o = plan?.outer;
+              // 夹紧范围 = 画布 [0,200] 与容器墨迹框的交集:
+              //   · 墨迹框更大时 (合成时被放大过, 可能跑到窗口外) 以画布为准 ——
+              //     缝/落点留在可见框内, 用户拖起来是"看得见的地方";
+              //   · 墨迹框更小时以它为准 —— 落点不能跑出墨迹框, 否则那一段映射会反向。
+              const span = (min: number, max: number, cMin: number, cMax: number) => {
+                const lo = Math.max(cMin, min) + 0.5;
+                const hi = Math.min(cMax, max) - 0.5;
+                return hi > lo ? [lo, hi] as const : [cMin + 0.5, cMax - 0.5] as const;
+              };
+              const [lox, hix] = span(o ? o[0] : 0, o ? o[2] : 200, 0, 200);
+              const [loy, hiy] = span(o ? o[1] : 0, o ? o[3] : 200, 0, 200);
+              const cl = (v: number, lo: number, hi: number) =>
+                Math.min(hi, Math.max(lo, v));
+              this._cavityStretch = {
+                seamX: cl(st.seamX, lox, hix), seamY: cl(st.seamY, loy, hiy),
+                destX: cl(st.destX, lox, hix), destY: cl(st.destY, loy, hiy),
+              };
+            }
+            const toRect = (b: [number, number, number, number] | null | undefined) =>
+              b ? { x1: b[0], y1: b[1], x2: b[2], y2: b[3] } : null;
+            this._cavityCtx.rec.push({
+              index: splitNodeIndex, opCp,
+              target: rects[1] ?? { x1: 0, y1: 0, x2: 200, y2: 200 },
+              cavity: toRect(plan?.cavity),
+              basis: toRect(plan?.basis),
+            });
+          }
+        }
         const r = k < rects.length ? rects[k] : { x1: 0, y1: 0, x2: 200, y2: 200 };
         ci.x1 = r.x1; ci.y1 = r.y1; ci.x2 = r.x2; ci.y2 = r.y2;
+        if (k === 0 && this._cavityStretch) {
+          ci.seam = { x: this._cavityStretch.seamX, y: this._cavityStretch.seamY };
+          ci.dest = { x: this._cavityStretch.destX, y: this._cavityStretch.destY };
+        }
       } else if (arity === 1) {
         if (opCp === 0x2FFE) { // 镜像 (⿾)
           // 不再用「反向矩形」手工镜像: 那是对骨架镜像, 之后明朝体的起收笔
@@ -1111,7 +1301,95 @@ export class KageEngine {
       } else {
         // ⿰ ⿱ ⿲ ⿳ ⿻ —— 统一走 layoutRects (与 ids_anal.IDS 逐式一致)
         const boxes = childNames.map((n) => this.strokicBboxOf(n));
-        const rects = layoutRects(opCp, boxes);
+        const horizontal = opCp === 0x2FF0 || opCp === 0x2FF2;
+        const sizeOf = (i: number) => (horizontal ? bboxWidth(boxes[i]) : bboxHeight(boxes[i]));
+        const ctx = this._splitCtx;
+
+        // 分界线位置 (局部 0..200) —— 与 layoutRects 内部公式一致
+        let overrideArg: number | number[] | undefined;
+        let coords: number[] = [];
+        let bounds: Array<[number, number]> = [];
+        if (opCp === 0x2FF0 || opCp === 0x2FF1) {
+          const s0 = sizeOf(0) || 1;
+          const s1 = sizeOf(1) || 1;
+          const dflt = minmax(5, 3 + (197 * s0) / (s0 + s1), 195);
+          const forced = ctx ? ctx.shares[`${splitNodeIndex}:-1`] : undefined;
+          const coord = forced !== undefined ? minmax(5, forced, 195) : dflt;
+          overrideArg = forced;
+          coords = [coord];
+          bounds = [[5, 195]];
+        } else if (opCp === 0x2FF2 || opCp === 0x2FF3) {
+          const s0 = sizeOf(0) || 1;
+          const s1 = sizeOf(1) || 1;
+          const s2 = sizeOf(2) || 1;
+          const tot = s0 + s1 + s2;
+          const d1 = minmax(2, 1 + (199 * s0) / tot, 90);
+          const d2 = minmax(110, 199 - (199 * s2) / tot, 198);
+          const f1 = ctx ? ctx.shares[`${splitNodeIndex}:0`] : undefined;
+          const f2 = ctx ? ctx.shares[`${splitNodeIndex}:1`] : undefined;
+          const c1 = f1 !== undefined ? minmax(2, f1, 90) : d1;
+          const c2 = f2 !== undefined ? minmax(110, f2, 198) : d2;
+          overrideArg = [c1, c2];
+          coords = [c1, c2];
+          bounds = [[2, 90], [110, 198]];
+        }
+        const rects = layoutRects(opCp, boxes, overrideArg);
+
+        // 记录: 子节点的分界记录先变换到本节点空间, 再追加本节点这几条
+        if (k === 0) {
+          const mine: SplitRec[] = [];
+          for (let ci = 0; ci < childResults.length; ci++) {
+            const r = rects[ci];
+            const subs = childResults[ci].splits || [];
+            if (!r) continue;
+            const kx = (r.x2 - r.x1) / 200;
+            const ky = (r.y2 - r.y1) / 200;
+            for (const rec of subs) {
+              // coord 也转到父空间: x 方向用 kx, y 方向用 ky
+              const axisIsX = rec.axis === "x";
+              mine.push({
+                ...rec,
+                coord: axisIsX
+                  ? (r.x1 + rec.coord * (r.x2 - r.x1) / 200)
+                  : (r.y1 + rec.coord * (r.y2 - r.y1) / 200),
+                rect: {
+                  x1: r.x1 + rec.rect.x1 * kx, y1: r.y1 + rec.rect.y1 * ky,
+                  x2: r.x1 + rec.rect.x2 * kx, y2: r.y1 + rec.rect.y2 * ky,
+                },
+              });
+            }
+          }
+          // 本节点这条 (⿰/⿱ 一条; ⿲/⿳ 两条)
+          const all = rects.filter(Boolean);
+          const union = all.length
+            ? {
+              x1: Math.min(...all.map((r) => r.x1)), y1: Math.min(...all.map((r) => r.y1)),
+              x2: Math.max(...all.map((r) => r.x2)), y2: Math.max(...all.map((r) => r.y2)),
+            }
+            : { x1: 0, y1: 0, x2: 200, y2: 200 };
+          const b0r = boxes[0];
+          const b1r = boxes[1];
+          for (let part = 0; part < coords.length; part++) {
+            mine.push({
+              index: splitNodeIndex,
+              opCp,
+              axis: horizontal ? "x" : "y",
+              part: coords.length > 1 ? part : -1,
+              coord: coords[part],
+              lo: bounds[part][0],
+              hi: bounds[part][1],
+              rect: union,
+              // 二元算符: 本地预览需要的两个边值
+              ...(coords.length === 1
+                ? {
+                  b1Edge: horizontal ? (b0r ? b0r.x2 : 200) : (b0r ? b0r.y2 : 200),
+                  b2Edge: horizontal ? (b1r ? b1r.x1 : 0) : (b1r ? b1r.y1 : 0),
+                }
+                : {}),
+            });
+          }
+          result.splits = mine;
+        }
         const r = rects[k] ?? { x1: 0, y1: 0, x2: 200, y2: 200 };
         ci.x1 = r.x1; ci.y1 = r.y1; ci.x2 = r.x2; ci.y2 = r.y2;
       }
@@ -1131,7 +1409,7 @@ export class KageEngine {
     const strokeList: string[] = [];
     for (const c of children) {
       strokeList.push(
-        `99:0:0:${c.x1}:${c.y1}:${c.x2}:${c.y2}:${c.name}:0:0:0`,
+        this.refLine(c),
       );
       if (c.flip)
         strokeList.push(`0:98:0:${XFORM_BOX}`);
@@ -1363,6 +1641,160 @@ export class KageEngine {
 
     this.idsToSvg.set(ids, themed);
     return themed;
+  }
+
+  /**
+   * 将 IDS 解析为**保留 type-99 引用**的 KAGE 数据 (用于 kage-editor)
+   *
+   * 与 kageDataFromIds 的区别: 那个返回 getGlyphData() 的完全展开笔画,
+   * 编辑器里一个部件会散成几十根笔画; 这里返回复合层的引用数据,
+   * 每个部件是一条 99 引用 —— 编辑器里它们是整体, 可一次选中/缩放。
+   * 子部件数据由 getGlyphSource() 按需供给 (kage-editor 的 get-source 协议)。
+   */
+  /**
+   * 返回该 IDS 的算符节点与默认 split 份额 (供编辑器画分界线 / 宿主重算)
+   * index 按前序遍历编号, 与 kageDataFromIdsHier 的 splitShares 键一致。
+   */
+  composeSplits(ids: string): SplitRec[] | null {
+    if (!this._ready || !ids) return null;
+    clearGlyphs();
+    this.bboxCache.clear();
+    const posRef = { pos: 0 };
+    this._splitCtx = { index: 0, shares: {}, rec: [] };
+    try {
+      const composite = this.buildComposite(ids, posRef);
+      if (!composite.rootName || posRef.pos !== ids.length) return null;
+      return (composite.splits || []).slice();
+    } finally {
+      this._splitCtx = null;
+    }
+  }
+
+  /**
+   * 返回该 IDS 里包围算符的腔/基准盒 (供编辑器画框、拖动)
+   * index 与 split 的节点编号一致。
+   */
+  composeCavities(ids: string): Array<{
+    index: number; opCp: number;
+    target: { x1: number; y1: number; x2: number; y2: number };
+    cavity: { x1: number; y1: number; x2: number; y2: number } | null;
+    basis: { x1: number; y1: number; x2: number; y2: number } | null;
+  }> | null {
+    if (!this._ready || !ids) return null;
+    clearGlyphs();
+    this.bboxCache.clear();
+    this._lastHierIds = "";
+    const posRef = { pos: 0 };
+    this._splitCtx = { index: 0, shares: {}, rec: [] };
+    this._cavityCtx = { rects: {}, rec: [] };
+    try {
+      const composite = this.buildComposite(ids, posRef);
+      if (!composite.rootName || posRef.pos !== ids.length) return null;
+      return (this._cavityCtx?.rec ?? []).slice();
+    } finally {
+      this._splitCtx = null;
+      this._cavityCtx = null;
+    }
+  }
+
+  kageDataFromIdsHier(
+    ids: string,
+    splitShares: Record<string, number> = {},
+    cavityRects: Record<string, {
+      rect: { x1: number; y1: number; x2: number; y2: number };
+      stretch?: { seamX: number; seamY: number; destX: number; destY: number };
+      seams?: Array<{ seamX: number; seamY: number; destX: number; destY: number }>;
+    }> = {},
+  ): string | null {
+    if (!this._ready || !ids) return null;
+
+    // 同一 IDS 连续重算 (拖动分界线) 时, 部件的 bbox 完全没变:
+    // 保留 bboxCache / kage-bundle 里的叶子, 省掉每次重算的开销。
+    if (this._lastHierIds !== ids) {
+      clearGlyphs();
+      this.bboxCache.clear();
+      this._lastHierIds = ids;
+    }
+
+    const posRef = { pos: 0 };
+    this._splitCtx = { index: 0, shares: splitShares, rec: [] };
+    this._cavityCtx = { rects: cavityRects, rec: [] };
+    this._cavityStretch = null;
+    let composite: CompositeResult;
+    try {
+      composite = this.buildComposite(ids, posRef);
+    } finally {
+      this._splitCtx = null;
+      this._cavityCtx = null;
+      this._cavityStretch = null;
+    }
+    if (!composite.rootName) return null;
+    if (posRef.pos !== ids.length) return null;
+
+    // 叶子 (无操作符): 直接给原始数据
+    if (!composite.data) {
+      return this.glyphData.get(composite.rootName) || null;
+    }
+
+    // 复合: 保留引用结构; 依赖交给 getGlyphSource 按需提供
+    return composite.data;
+  }
+
+  /**
+   * 把含 type-99 引用的 KAGE 数据展开成纯笔画 (编辑器 Ctrl+S 回传时用)
+   *
+   * 编辑器里部件是引用（整体），但文档/字库存的是展开笔画更稳妥:
+   * 存引用的话, 之后任何渲染路径都必须能解析依赖。
+   */
+  flattenKageData(data: string): string {
+    if (!data) return data;
+    // 反复展开到达不到 99 为止 (多缝嵌套会产生"引用的引用")
+    let cur = data;
+    for (let round = 0; round < 6 && cur.indexOf("99:") >= 0; round++) {
+      const tmp = `__kage_flat_${round}__`;
+      try {
+        loadGlyph(tmp, cur);
+        const loaded = new Set<string>([tmp]);
+        this.resolveDeps(cur, loaded);
+        const out = getGlyphData(tmp);
+        if (!out) break;
+        cur = out;
+      } catch (e) {
+        console.warn("[KageEngine] flattenKageData failed:", e);
+        break;
+      }
+    }
+    return this.normalizeKageData(cur);
+  }
+
+  /**
+   * 规范化 KAGE 数据 (保存前清理):
+   * · 按线种裁掉多余栏 (getGlyphData 会给笔画补出 NaN 尾栏);
+   * · 非有限数一律写 0;
+   * · 去掉空行。
+   */
+  private normalizeKageData(data: string): string {
+    const COLS: Record<string, number> = {
+      "1": 7, "2": 9, "3": 9, "4": 9, "6": 11, "7": 11, "99": 11,
+    };
+    const out: string[] = [];
+    for (const raw of data.split("$")) {
+      const line = raw.trim();
+      if (!line) continue;
+      const f = line.split(":");
+      const cols = COLS[f[0]];
+      if (!cols) { out.push(line); continue; }
+      if (f[0] === "0") { out.push(line); continue; }
+      const keep = f.slice(0, cols);
+      while (keep.length < cols) keep.push("0");
+      for (let i = 1; i < cols; i++) {
+        if (i === 7 && f[0] === "99") continue; // 第 8 栏是部件名
+        const v = parseFloat(keep[i]);
+        if (!Number.isFinite(v)) keep[i] = "0";
+      }
+      out.push(keep.join(":"));
+    }
+    return out.join("$");
   }
 
   /** 将 IDS 解析为完全展开的 KAGE 笔画数据 (用于 kage-editor) */
